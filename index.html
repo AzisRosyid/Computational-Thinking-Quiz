@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Sumatif: Berpikir Komputasional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .option {
+            color: #374151;
+            /* Corresponds to text-gray-700 */
+        }
+
+        .option.selected {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        /* Review Mode Styles */
+        .option.correct {
+            background-color: #22c55e;
+            color: white;
+            border-color: #16a34a;
+        }
+
+        .option.incorrect {
+            background-color: #ef4444;
+            color: white;
+            border-color: #dc2626;
+        }
+
+        .nav-number {
+            transition: all 0.3s ease;
+        }
+
+        .nav-number.answered {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .nav-number.current {
+            background-color: #f59e0b;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .nav-number:hover {
+            transform: scale(1.05);
+        }
+
+        .question-slide {
+            display: none;
+        }
+
+        .question-slide.active {
+            display: block;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .nav-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Data Entry Modal -->
+    <div id="data-entry-modal"
+        class="fixed inset-0 bg-gray-900 bg-opacity-80 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-8 shadow-2xl max-w-md w-full transform">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">Mulai Kuis Sumatif</h2>
+                <p class="text-gray-600 mt-2">Silakan lengkapi data diri untuk memulai</p>
+            </div>
+
+            <form id="data-form" class="space-y-4">
+                <div>
+                    <label for="namaSiswa" class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                    <input type="text" id="namaSiswa" name="namaSiswa"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Masukkan nama lengkap" required>
+                </div>
+                <div>
+                    <label for="kelasSiswa" class="block text-sm font-medium text-gray-700 mb-2">Kelas</label>
+                    <select id="kelasSiswa" name="kelasSiswa"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        required>
+                        <option value="">-- Pilih Kelas --</option>
+                        <option value="TKR A">TKR A</option>
+                        <option value="TKR B">TKR B</option>
+                        <option value="TBKR A">TBKR A</option>
+                        <option value="TBKR B">TBKR B</option>
+                        <option value="TKI A">TKI A</option>
+                        <option value="TKI B">TKI B</option>
+                        <option value="KA A">KA A</option>
+                        <option value="KA B">KA B</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="noSiswa" class="block text-sm font-medium text-gray-700 mb-2">Nomor Absen/Induk</label>
+                    <input type="text" id="noSiswa" name="noSiswa"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Masukkan nomor absen" required>
+                </div>
+                <button type="submit"
+                    class="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg">
+                    Mulai Kuis
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quiz Container -->
+    <div id="quiz-container" class="hidden min-h-screen md:flex">
+        <!-- Sidebar Navigation -->
+        <div class="w-80 bg-white shadow-xl border-r border-gray-200 flex flex-col">
+            <!-- Header -->
+            <div class="p-6 border-b border-gray-200">
+                <h2 class="text-lg font-bold text-gray-800">Kuis Sumatif</h2>
+                <p class="text-sm text-gray-600">Berpikir Komputasional</p>
+
+                <!-- Timer -->
+                <div id="timer-container" class="mt-4 flex items-center justify-center bg-gray-100 rounded-lg p-3">
+                    <svg class="w-5 h-5 text-orange-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span id="timer" class="text-xl font-bold text-orange-600">20:00</span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mt-4">
+                    <div class="flex justify-between text-sm text-gray-600 mb-2">
+                        <span>Progress</span>
+                        <span id="progress-text">0/20</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progress-bar"
+                            class="progress-bar bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full"
+                            style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Navigation -->
+            <div class="flex-1 p-4 overflow-y-auto">
+                <h3 class="text-sm font-medium text-gray-700 mb-3">Navigasi Soal</h3>
+                <div id="question-nav" class="nav-grid grid grid-cols-4 gap-2">
+                    <!-- Question numbers will be generated here -->
+                </div>
+            </div>
+
+            <!-- Student Info -->
+            <div class="p-4 border-t border-gray-200 bg-gray-50">
+                <div class="text-sm text-gray-600">
+                    <p><strong>Nama:</strong> <span id="student-name"></span></p>
+                    <p><strong>Kelas:</strong> <span id="student-class"></span></p>
+                    <p><strong>No:</strong> <span id="student-number"></span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col">
+            <!-- Question Container -->
+            <div class="flex-1 p-8 overflow-y-auto">
+                <div id="quiz-content" class="max-w-4xl mx-auto">
+                    <!-- Questions will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Navigation Controls -->
+            <div id="nav-controls" class="border-t border-gray-200 bg-white p-6">
+                <div class="max-w-4xl mx-auto flex justify-between items-center">
+                    <button id="prev-btn"
+                        class="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                        disabled>
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7">
+                            </path>
+                        </svg>
+                        Sebelumnya
+                    </button>
+
+                    <div class="flex space-x-4">
+                        <button id="next-btn"
+                            class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                            Selanjutnya
+                            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7">
+                                </path>
+                            </svg>
+                        </button>
+
+                        <button id="finish-btn"
+                            class="hidden px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Selesai & Kirim
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal"
+        class="fixed inset-0 bg-gray-900 bg-opacity-80 flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl p-8 shadow-2xl max-w-md w-full text-center">
+            <div class="mb-6">
+                <div id="result-icon" class="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center">
+                    <!-- Icon will be set based on score -->
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">Hasil Kuis Anda</h2>
+            </div>
+
+            <div class="mb-6">
+                <p id="score" class="text-5xl font-bold mb-2"></p>
+                <p id="feedback" class="text-gray-600"></p>
+            </div>
+
+            <button id="view-review-btn"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200">
+                Lihat Review Jawaban
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = {
+            tkr: [
+                { question: "1. Pada sistem starter mobil, komponen apa yang berfungsi sebagai 'INPUT' utama yang memulai seluruh proses?", options: ["Motor Starter", "Aki", "Kunci Kontak", "Flywheel"], answer: "Kunci Kontak" },
+                { question: "2. Saat mendiagnosis sistem pengisian (charging system), langkah dekomposisi pertama adalah membaginya menjadi...", options: ["Komponen utama: alternator, aki, dan regulator", "Warna kabel dan jenis sekring", "Ukuran V-belt dan puli", "Merek aki dan kapasitasnya"], answer: "Komponen utama: alternator, aki, dan regulator" },
+                { question: "3. Sistem EFI (Electronic Fuel Injection) dipecah menjadi tiga bagian utama. Manakah yang termasuk bagian 'PROSES'?", options: ["Injector", "Sensor Suhu", "ECU (Electronic Control Unit)", "Pompa Bensin"], answer: "ECU (Electronic Control Unit)" },
+                { question: "4. Ketika memecah masalah 'roda bergetar saat kecepatan tinggi', sub-masalah yang paling mungkin untuk diperiksa pertama kali adalah...", options: ["Kondisi cat velg", "Balancing roda dan kondisi ban", "Jenis bahan bakar", "Kebersihan interior"], answer: "Balancing roda dan kondisi ban" },
+                { question: "5. Saat melakukan perawatan berkala pada banyak komponen (oli, busi, filter), pola umum yang selalu ada adalah...", options: ["Lepas -> Pasang -> Buka -> Tutup", "Buka -> Lepas -> Pasang -> Tutup", "Pasang -> Buka -> Lepas -> Tutup", "Tutup -> Lepas -> Pasang -> Buka"], answer: "Buka -> Lepas -> Pasang -> Tutup" },
+                { question: "6. Jika beberapa mobil berbeda merek menunjukkan gejala 'mesin brebet saat hujan', pola penyebab yang paling mungkin adalah...", options: ["Masalah pada sistem AC", "Masalah pada sistem pengapian yang sensitif terhadap kelembaban", "Bahan bakar yang tidak sesuai", "Tekanan ban yang kurang"], answer: "Masalah pada sistem pengapian yang sensitif terhadap kelembaban" },
+                { question: "7. Bunyi 'mencicit' dari roda yang hilang saat rem diinjak sedikit biasanya menunjukkan pola dari...", options: ["Indikator keausan kampas rem", "Ban kempes", "Suspensi yang rusak", "Mesin yang overheat"], answer: "Indikator keausan kampas rem" },
+                { question: "8. Pola rangkaian kelistrikan untuk lampu depan, lampu kabut, dan klakson seringkali menggunakan komponen saklar dan...", options: ["Karburator", "Injector", "Relay", "Busi"], answer: "Relay" },
+                { question: "9. Saat membaca wiring diagram untuk melacak kabel putus, informasi apa yang BISA DIABAIKAN?", options: ["Warna kabel", "Nomor pin pada soket", "Warna interior mobil", "Simbol komponen (lampu, motor)"], answer: "Warna interior mobil" },
+                { question: "10. Seorang mekanik ingin mendiagnosis mesin yang overheat. Manakah informasi di bawah ini yang paling PENTING dan relevan pada tahap awal (Abstraksi)?", options: ["Warna cat mobil", "Level air radiator", "Merek ban", "Kondisi audio mobil"], answer: "Level air radiator" },
+                { question: "11. Saat memilih jenis oli mesin, faktor abstraksi yang paling krusial adalah...", options: ["Warna botol oli", "Spesifikasi viskositas (SAE) yang direkomendasikan pabrikan", "Harga oli per liter", "Iklan oli di televisi"], answer: "Spesifikasi viskositas (SAE) yang direkomendasikan pabrikan" },
+                { question: "12. Seorang siswa ingin melakukan 'spooring' roda. Informasi apa yang paling relevan dari buku manual servis?", options: ["Jadwal servis berkala", "Kapasitas tangki bahan bakar", "Sudut camber, caster, dan toe", "Tipe sistem audio"], answer: "Sudut camber, caster, dan toe" },
+                { question: "13. Berikut adalah langkah-langkah acak untuk mengganti ban. Manakah urutan algoritma yang paling tepat?", options: ["Dongkrak -> Kendurkan baut -> Lepas ban", "Kendurkan baut -> Dongkrak -> Lepas ban", "Lepas ban -> Dongkrak -> Kendurkan baut", "Dongkrak -> Lepas ban -> Kendurkan baut"], answer: "Kendurkan baut -> Dongkrak -> Lepas ban" },
+                { question: "14. Manakah urutan algoritma yang benar untuk proses 'bleeding' rem hidrolik?", options: ["Tahan -> Pompa -> Buka nipel -> Tutup nipel", "Pompa pedal rem -> Tahan -> Buka nipel -> Tutup nipel -> Lepas pedal", "Buka nipel -> Pompa -> Tahan -> Tutup nipel", "Lepas pedal -> Buka nipel -> Tahan -> Pompa"], answer: "Pompa pedal rem -> Tahan -> Buka nipel -> Tutup nipel -> Lepas pedal" },
+                { question: "15. Urutan langkah (algoritma) yang benar saat menggunakan dongkrak buaya adalah...", options: ["Naikkan -> Pasang jack stand -> Posisikan di titik tumpu", "Pastikan di permukaan rata -> Posisikan di titik tumpu -> Naikkan -> Pasang jack stand", "Pasang jack stand -> Naikkan -> Posisikan di titik tumpu", "Posisikan di titik tumpu -> Pasang jack stand -> Naikkan"], answer: "Pastikan di permukaan rata -> Posisikan di titik tumpu -> Naikkan -> Pasang jack stand" },
+                { question: "16. AC mobil tidak dingin sama sekali. Menurut siklus Berpikir Komputasional, langkah PERTAMA yang harus dilakukan adalah...", options: ["Langsung mengisi freon", "Membuat algoritma perbaikan", "Memecah masalah menjadi sub-sistem (listrik, mekanik, refrigeran)", "Mencari pola kerusakan pada mobil sejenis"], answer: "Memecah masalah menjadi sub-sistem (listrik, mekanik, refrigeran)" },
+                { question: "17. Saat melakukan dekomposisi pada sistem AC, manakah yang termasuk komponen OUTPUT?", options: ["Saklar AC", "Kompresor", "Sensor tekanan", "Hembusan udara dingin dari evaporator"], answer: "Hembusan udara dingin dari evaporator" },
+                { question: "18. Pola 'oli rem berkurang tanpa ada kebocoran terlihat di luar' seringkali mengindikasikan masalah pada...", options: ["Master silinder rem internal", "Kampas rem yang tipis", "Cakram rem yang bengkok", "Ban yang aus"], answer: "Master silinder rem internal" },
+                { question: "19. Saat melakukan abstraksi untuk masalah 'mobil boros bahan bakar', informasi mana yang paling tidak relevan?", options: ["Gaya mengemudi", "Kondisi filter udara", "Tekanan ban", "Warna velg"], answer: "Warna velg" },
+                { question: "20. Algoritma pertama dalam SOP (Standard Operating Procedure) saat akan bekerja di bawah mobil adalah...", options: ["Menyiapkan kunci-kunci", "Memastikan rem parkir aktif dan mengganjal roda", "Memutar musik", "Membuka kap mesin"], answer: "Memastikan rem parkir aktif dan mengganjal roda" }
+            ],
+            tbkr: [
+                { question: "1. Seorang teknisi ingin merestorasi pintu mobil. Proses dekomposisi pekerjaan yang benar adalah...", options: ["Cat dasar -> Dempul -> Perbaiki penyok -> Lepas panel", "Lepas panel -> Perbaiki penyok -> Dempul -> Cat dasar", "Dempul -> Cat dasar -> Lepas panel -> Perbaiki penyok", "Perbaiki penyok -> Lepas panel -> Dempul -> Cat dasar"], answer: "Lepas panel -> Perbaiki penyok -> Dempul -> Cat dasar" },
+                { question: "2. Saat memecah masalah 'power window macet', sub-sistem yang perlu diperiksa adalah...", options: ["Mesin, sasis, dan bodi", "Saklar, motor, dan regulator/mekanisme", "Ban, velg, dan suspensi", "Cat, dempul, dan pernis"], answer: "Saklar, motor, dan regulator/mekanisme" },
+                { question: "3. Dekomposisi proses pengecatan ulang meliputi beberapa tahap. Manakah yang termasuk tahap 'Persiapan Permukaan'?", options: ["Pencampuran cat", "Pengamplasan dan pendempulan", "Aplikasi pernis", "Proses pengeringan oven"], answer: "Pengamplasan dan pendempulan" },
+                { question: "4. Saat memperbaiki panel bodi yang tertabrak, langkah dekomposisi pertama adalah...", options: ["Langsung mendempul", "Mengidentifikasi luas dan kedalaman kerusakan", "Memilih warna cat", "Mengganti seluruh panel"], answer: "Mengidentifikasi luas dan kedalaman kerusakan" },
+                { question: "5. Seorang teknisi melihat pola cat 'kulit jeruk' pada beberapa panel yang berbeda. Pola ini biasanya disebabkan oleh...", options: ["Jenis cat yang terlalu mahal", "Amplas yang terlalu halus", "Tekanan angin spray gun yang terlalu rendah atau jarak terlalu jauh", "Suhu ruangan yang terlalu dingin"], answer: "Tekanan angin spray gun yang terlalu rendah atau jarak terlalu jauh" },
+                { question: "6. Pola karat yang muncul dari bagian dalam panel biasanya menandakan...", options: ["Masalah pada lapisan pernis", "Air yang terperangkap di dalam struktur pintu/panel", "Dempul yang berkualitas buruk", "Proses pengelasan yang salah"], answer: "Air yang terperangkap di dalam struktur pintu/panel" },
+                { question: "7. Jika central lock pada semua pintu tidak berfungsi serentak, pola masalahnya kemungkinan besar ada pada...", options: ["Setiap motor aktuator pintu", "Modul kontrol atau sekring utama", "Baterai remote", "Kunci manual"], answer: "Modul kontrol atau sekring utama" },
+                { question: "8. Pola 'cat belang' atau tidak seragam warnanya sering disebabkan oleh...", options: ["Kurangnya lapisan pernis", "Pengadukan cat yang tidak merata sebelum aplikasi", "Amplas yang terlalu kasar", "Suhu oven yang terlalu panas"], answer: "Pengadukan cat yang tidak merata sebelum aplikasi" },
+                { question: "9. Untuk menentukan apakah sebuah panel bodi perlu diganti atau cukup diperbaiki, informasi paling penting (abstraksi) adalah...", options: ["Warna asli panel", "Tahun pembuatan mobil", "Tingkat keparahan dan lokasi kerusakan", "Harga panel baru"], answer: "Tingkat keparahan dan lokasi kerusakan" },
+                { question: "10. Saat ingin meluruskan sasis mobil, informasi apa yang paling relevan dari data spesifikasi pabrikan?", options: ["Ukuran ban standar", "Titik-titik pengukuran dimensi sasis", "Kapasitas oli mesin", "Warna interior"], answer: "Titik-titik pengukuran dimensi sasis" },
+                { question: "11. Dalam proses pencampuran dempul, abstraksi yang paling penting adalah...", options: ["Merek dempul", "Warna hardener", "Rasio perbandingan dempul dan hardener", "Harga dempul"], answer: "Rasio perbandingan dempul dan hardener" },
+                { question: "12. Saat memeriksa kebocoran air di kabin, informasi apa yang bisa diabaikan pada tahap awal?", options: ["Kondisi karet pintu dan jendela", "Kondisi karpet dasar", "Saluran pembuangan air di bawah kaca depan", "Merek pengharum mobil"], answer: "Merek pengharum mobil" },
+                { question: "13. Prosedur (algoritma) yang tepat setelah selesai mendempul panel adalah...", options: ["Langsung dicat", "Diamplas halus -> Amplas kasar -> Tunggu kering", "Tunggu hingga kering -> Amplas kasar -> Amplas halus", "Amplas kasar -> Tunggu kering -> Amplas halus"], answer: "Tunggu hingga kering -> Amplas kasar -> Amplas halus" },
+                { question: "14. Manakah urutan algoritma yang benar untuk proses pengelasan titik (spot welding)?", options: ["Tekan -> Panaskan -> Alirkan arus", "Bersihkan permukaan -> Atur arus -> Tekan elektroda -> Alirkan arus", "Alirkan arus -> Bersihkan permukaan -> Tekan elektroda", "Tekan elektroda -> Alirkan arus -> Dinginkan -> Bersihkan"], answer: "Bersihkan permukaan -> Atur arus -> Tekan elektroda -> Alirkan arus" },
+                { question: "15. Algoritma untuk aplikasi cat dasar (epoxy) adalah...", options: ["Langsung semprot epoxy ke panel lama", "Amplas panel -> Bersihkan dari minyak -> Semprot epoxy", "Semprot epoxy -> Amplas -> Bersihkan", "Bersihkan -> Semprot epoxy -> Amplas"], answer: "Amplas panel -> Bersihkan dari minyak -> Semprot epoxy" },
+                { question: "16. Urutan langkah (algoritma) yang benar saat memasang kaca film adalah...", options: ["Potong film -> Semprot air sabun -> Pasang film -> Ratakan", "Bersihkan kaca -> Semprot air sabun -> Potong film -> Pasang film -> Ratakan", "Semprot air sabun -> Ratakan -> Pasang film -> Potong film", "Pasang film -> Potong film -> Semprot air sabun -> Ratakan"], answer: "Bersihkan kaca -> Semprot air sabun -> Potong film -> Pasang film -> Ratakan" },
+                { question: "17. Saat melakukan dekomposisi pada sistem wiper, manakah yang termasuk komponen OUTPUT?", options: ["Saklar wiper", "Motor wiper", "Lengan dan bilah wiper yang bergerak", "Cairan washer"], answer: "Lengan dan bilah wiper yang bergerak" },
+                { question: "18. Pola keretakan pada dempul yang tebal seringkali disebabkan oleh...", options: ["Kurangnya hardener", "Pengeringan yang terlalu cepat", "Fleksibilitas dempul yang buruk", "Semua jawaban benar"], answer: "Semua jawaban benar" },
+                { question: "19. Saat melakukan abstraksi untuk masalah 'pintu mobil sulit ditutup', informasi mana yang paling relevan?", options: ["Kondisi cat pintu", "Posisi striker dan engsel pintu", "Merek mobil", "Kondisi handle pintu"], answer: "Posisi striker dan engsel pintu" },
+                { question: "20. Algoritma pertama dalam SOP (Standard Operating Procedure) saat akan menggunakan spray gun adalah...", options: ["Mengisi tabung dengan cat", "Memeriksa dan mengatur tekanan angin", "Menyemprotkan ke panel", "Membersihkan nozzle"], answer: "Memeriksa dan mengatur tekanan angin" }
+            ],
+            tki: [
+                { question: "1. Sebuah reaktor kimia di industri dipecah menjadi sistem input, proses, dan output. Manakah yang termasuk bagian 'OUTPUT'?", options: ["Katalis", "Bahan baku", "Produk hasil reaksi", "Suhu reaktor"], answer: "Produk hasil reaksi" },
+                { question: "2. Proses distilasi fraksional dipecah menjadi beberapa tahap. Tahap dimana uap berubah kembali menjadi cair disebut...", options: ["Evaporasi", "Sublimasi", "Kondensasi", "Kristalisasi"], answer: "Kondensasi" },
+                { question: "3. Untuk memecahkan masalah 'kontaminasi pada produk akhir', langkah dekomposisi yang tepat adalah memeriksa...", options: ["Warna produk", "Harga bahan baku", "Kemurnian bahan baku, kebersihan reaktor, dan kondisi jalur transfer", "Jadwal kerja operator"], answer: "Kemurnian bahan baku, kebersihan reaktor, dan kondisi jalur transfer" },
+                { question: "4. Saat memecah masalah 'pompa tidak berfungsi', sub-masalah yang perlu diperiksa adalah...", options: ["Warna pompa", "Sistem kelistrikan motor, kondisi mekanis pompa, dan adanya sumbatan di pipa", "Jadwal perawatan terakhir", "Merek pompa"], answer: "Sistem kelistrikan motor, kondisi mekanis pompa, dan adanya sumbatan di pipa" },
+                { question: "5. Pola data pada kurva titrasi asam kuat dengan basa kuat selalu menunjukkan titik ekuivalen pada pH...", options: ["Di bawah 7", "Tepat 7", "Di atas 7", "Tidak dapat ditentukan"], answer: "Tepat 7" },
+                { question: "6. Saat bekerja dengan pelarut organik seperti aseton, heksana, dan etanol, pola keselamatan yang selalu diterapkan adalah...", options: ["Mencicipinya sedikit untuk identifikasi", "Memanaskannya di wadah terbuka", "Menambahkannya ke air dengan cepat", "Jauhkan dari sumber api atau percikan listrik"], answer: "Jauhkan dari sumber api atau percikan listrik" },
+                { question: "7. Jika tekanan dalam sebuah reaktor batch selalu naik pada titik waktu yang sama di setiap siklus produksi, ini menunjukkan pola...", options: ["Reaksi samping yang tidak diinginkan", "Kebocoran pada reaktor", "Sensor tekanan yang rusak", "Semua jawaban bisa benar"], answer: "Semua jawaban bisa benar" },
+                { question: "8. Pola korosi yang terjadi pada bagian bawah tangki penyimpanan seringkali disebabkan oleh...", options: ["Sinar matahari langsung", "Endapan air atau sedimen di dasar tangki", "Tekanan uap yang tinggi", "Cat eksterior yang buruk"], answer: "Endapan air atau sedimen di dasar tangki" },
+                { question: "9. Saat membaca diagram P&ID (Piping and Instrumentation Diagram), informasi apa yang BISA DIABAIKAN untuk memahami alur proses utama?", options: ["Arah aliran fluida", "Simbol pompa dan reaktor", "Nomor seri spesifik dari setiap katup (valve)", "Lokasi sensor suhu dan tekanan"], answer: "Nomor seri spesifik dari setiap katup (valve)" },
+                { question: "10. Untuk menghitung efisiensi sebuah pompa, informasi paling penting (abstraksi) yang dibutuhkan adalah...", options: ["Warna pompa", "Daya listrik yang dikonsumsi dan laju alir fluida yang dihasilkan", "Tanggal pemasangan pompa", "Tingkat kebisingan pompa"], answer: "Daya listrik yang dikonsumsi dan laju alir fluida yang dihasilkan" },
+                { question: "11. Dalam hukum gas ideal (PV=nRT), variabel mana yang dianggap konstan (diabaikan perubahannya) saat membandingkan volume gas pada suhu dan tekanan yang sama?", options: ["P (Tekanan)", "V (Volume)", "n (jumlah mol)", "R (konstanta gas ideal)"], answer: "R (konstanta gas ideal)" },
+                { question: "12. Untuk memprediksi apakah suatu reaksi akan berlangsung spontan, informasi termodinamika yang paling relevan adalah...", options: ["Perubahan Entalpi (ΔH)", "Perubahan Entropi (ΔS)", "Perubahan Energi Bebas Gibbs (ΔG)", "Kalor jenis zat"], answer: "Perubahan Energi Bebas Gibbs (ΔG)" },
+                { question: "13. Prosedur (algoritma) yang tepat saat terjadi tumpahan asam pekat di lantai adalah...", options: ["Langsung siram dengan air banyak", "Biarkan menguap sendiri", "Isolasi area -> Taburkan zat penetral (soda kue) -> Bersihkan", "Lap dengan kain kering"], answer: "Isolasi area -> Taburkan zat penetral (soda kue) -> Bersihkan" },
+                { question: "14. Manakah urutan algoritma yang benar untuk proses start-up sebuah pompa sentrifugal?", options: ["Buka katup discharge -> Start motor -> Buka katup suction", "Start motor -> Buka katup suction -> Buka katup discharge", "Buka katup suction -> Pastikan casing terisi cairan -> Start motor -> Buka katup discharge perlahan", "Start motor -> Buka katup discharge -> Pastikan casing terisi cairan"], answer: "Buka katup suction -> Pastikan casing terisi cairan -> Start motor -> Buka katup discharge perlahan" },
+                { question: "15. Algoritma Lock-Out Tag-Out (LOTO) sebelum melakukan perbaikan pada mesin industri adalah...", options: ["Langsung matikan mesin dari panel", "Matikan mesin -> Isolasi sumber energi -> Pasang gembok & label -> Uji coba", "Pasang label -> Matikan mesin -> Isolasi sumber energi", "Isolasi sumber energi -> Uji coba -> Pasang gembok"], answer: "Matikan mesin -> Isolasi sumber energi -> Pasang gembok & label -> Uji coba" },
+                { question: "16. Urutan langkah (algoritma) yang benar saat menggunakan APAR (Alat Pemadam Api Ringan) adalah...", options: ["Tarik Pin -> Arahkan -> Tekan -> Sapukan", "Arahkan -> Tarik Pin -> Tekan -> Sapukan", "Tekan -> Tarik Pin -> Arahkan -> Sapukan", "Sapukan -> Arahkan -> Tarik Pin -> Tekan"], answer: "Tarik Pin -> Arahkan -> Tekan -> Sapukan" },
+                { question: "17. Saat melakukan dekomposisi pada sistem heat exchanger (penukar panas), manakah yang termasuk komponen INPUT?", options: ["Fluida panas dan fluida dingin yang masuk", "Perbedaan suhu", "Fluida panas dan dingin yang keluar", "Laju perpindahan panas"], answer: "Fluida panas dan fluida dingin yang masuk" },
+                { question: "18. Pola penurunan tekanan (pressure drop) yang tiba-tiba dan signifikan pada sebuah filter biasanya menandakan...", options: ["Filter bersih", "Filter tersumbat", "Aliran terlalu lambat", "Suhu terlalu rendah"], answer: "Filter tersumbat" },
+                { question: "19. Saat melakukan abstraksi untuk masalah 'produk tidak murni', informasi mana yang paling tidak relevan?", options: ["Hasil analisis kromatografi produk", "Suhu dan tekanan reaktor", "Jadwal shift operator", "Kemurnian bahan baku"], answer: "Jadwal shift operator" },
+                { question: "20. Algoritma pertama dalam SOP (Standard Operating Procedure) saat memasuki area pabrik adalah...", options: ["Memulai pekerjaan", "Menggunakan Alat Pelindung Diri (APD) yang diwajibkan", "Makan siang", "Memeriksa mesin"], answer: "Menggunakan Alat Pelindung Diri (APD) yang diwajibkan" }
+            ],
+            ka: [
+                { question: "1. Dalam proses titrasi asam-basa, apa yang menjadi 'OUTPUT' atau hasil akhir yang diamati untuk menghentikan proses?", options: ["Larutan standar di dalam buret", "Sampel di dalam erlenmeyer", "Perubahan warna indikator", "Volume awal buret"], answer: "Perubahan warna indikator" },
+                { question: "2. Saat memecah proses analisis menggunakan Kromatografi Gas (GC), bagian mana yang berfungsi sebagai 'PROSES' pemisahan komponen?", options: ["Injektor", "Detektor", "Tabung gas pembawa", "Kolom kromatografi"], answer: "Kolom kromatografi" },
+                { question: "3. Dekomposisi proses preparasi sampel untuk analisis logam berat meliputi...", options: ["Penimbangan, destruksi, dan pengenceran", "Pembacaan absorbansi", "Pembuatan kurva kalibrasi", "Pelaporan hasil"], answer: "Penimbangan, destruksi, dan pengenceran" },
+                { question: "4. Saat memecah masalah 'hasil analisis tidak akurat', sub-masalah yang perlu diperiksa adalah...", options: ["Harga reagen", "Kesalahan sistematik (alat), kesalahan acak (analis), dan kesalahan bawaan (sampel)", "Jadwal kalibrasi alat", "Merek glassware"], answer: "Kesalahan sistematik (alat), kesalahan acak (analis), dan kesalahan bawaan (sampel)" },
+                { question: "5. Saat menangani berbagai jenis bahan kimia berbahaya (asam kuat, basa kuat, pelarut organik), pola prosedur keselamatan yang selalu sama adalah...", options: ["Bekerja di dekat jendela terbuka", "Menggunakan APD lengkap dan bekerja di lemari asam", "Memanaskan larutan terlebih dahulu", "Menambahkan air ke dalam bahan kimia"], answer: "Menggunakan APD lengkap dan bekerja di lemari asam" },
+                { question: "6. Dalam serangkaian percobaan laju reaksi, jika konsentrasi reaktan dinaikkan dua kali lipat dan laju reaksi menjadi empat kali lipat, ini menunjukkan pola orde reaksi ke...", options: ["Nol", "Satu", "Dua", "Tiga"], answer: "Dua" },
+                { question: "7. Seorang analis melihat pola gelembung gas yang sama setiap kali logam X dan Y direaksikan dengan asam kuat. Pola ini menunjukkan bahwa kedua logam tersebut...", options: ["Merupakan logam mulia", "Lebih reaktif daripada hidrogen", "Tidak larut dalam air", "Berwarna perak"], answer: "Lebih reaktif daripada hidrogen" },
+                { question: "8. Pola data pada kurva kalibrasi yang baik untuk analisis kuantitatif adalah...", options: ["Melengkung ke atas", "Acak tidak beraturan", "Linear (membentuk garis lurus)", "Melengkung ke bawah"], answer: "Linear (membentuk garis lurus)" },
+                { question: "9. Seorang analis ingin menentukan konsentrasi larutan berwarna menggunakan spektrofotometer. Informasi apa yang paling PENTING (Abstraksi) untuk memulai analisis?", options: ["Merek alat spektrofotometer", "Suhu ruangan laboratorium", "Panjang gelombang maksimal (λ maks)", "Warna botol sampel"], answer: "Panjang gelombang maksimal (λ maks)" },
+                { question: "10. Untuk menghitung molaritas larutan NaCl, informasi apa yang BISA DIABAIKAN?", options: ["Massa NaCl yang ditimbang", "Volume akhir larutan", "Massa molekul relatif (Mr) NaCl", "Warna larutan"], answer: "Warna larutan" },
+                { question: "11. Saat memilih indikator yang tepat untuk titrasi asam-basa, faktor abstraksi yang paling penting adalah...", options: ["Harga indikator", "Warna indikator sebelum titrasi", "Rentang pH perubahan warna indikator", "Ketersediaan indikator di lab"], answer: "Rentang pH perubahan warna indikator" },
+                { question: "12. Saat melakukan validasi metode analisis, parameter yang paling penting untuk menunjukkan 'kedekatan hasil dengan nilai sebenarnya' adalah...", options: ["Presisi", "Akurasi", "Linearitas", "Batas deteksi"], answer: "Akurasi" },
+                { question: "13. Berikut adalah langkah-langkah acak untuk menimbang zat dengan neraca analitik. Manakah urutan algoritma yang paling tepat?", options: ["Masukkan zat -> Tekan Tare -> Letakkan wadah", "Letakkan wadah -> Masukkan zat -> Tekan Tare", "Letakkan wadah -> Tekan Tare -> Masukkan zat", "Tekan Tare -> Letakkan wadah -> Masukkan zat"], answer: "Letakkan wadah -> Tekan Tare -> Masukkan zat" },
+                { question: "14. Manakah urutan algoritma yang benar untuk membuat larutan 0.1 M NaOH dari padatannya?", options: ["Masukkan ke labu ukur -> Timbang -> Larutkan -> Tambah air", "Timbang padatan -> Larutkan dalam sedikit air -> Masukkan ke labu ukur -> Tambahkan air hingga tanda batas", "Tambah air -> Timbang -> Larutkan -> Masukkan ke labu ukur", "Larutkan -> Timbang -> Tambah air -> Masukkan ke labu ukur"], answer: "Timbang padatan -> Larutkan dalam sedikit air -> Masukkan ke labu ukur -> Tambahkan air hingga tanda batas" },
+                { question: "15. Urutan langkah (algoritma) yang benar saat menggunakan pipet volume adalah...", options: ["Sedot -> Atur meniskus -> Bilas -> Pindahkan", "Bilas dengan larutan -> Sedot hingga di atas tanda batas -> Atur meniskus tepat pada tanda -> Pindahkan", "Atur meniskus -> Bilas -> Sedot -> Pindahkan", "Pindahkan -> Sedot -> Bilas -> Atur meniskus"], answer: "Bilas dengan larutan -> Sedot hingga di atas tanda batas -> Atur meniskus tepat pada tanda -> Pindahkan" },
+                { question: "16. Hasil analisis sampel selalu tidak konsisten. Menurut siklus Berpikir Komputasional, langkah PERTAMA yang harus dilakukan adalah...", options: ["Membuat larutan standar baru", "Memecah kemungkinan sumber kesalahan (alat, bahan, prosedur)", "Mencari pola kesalahan pada alat lain", "Langsung mengkalibrasi ulang semua alat"], answer: "Memecah kemungkinan sumber kesalahan (alat, bahan, prosedur)" },
+                { question: "17. Saat melakukan dekomposisi pada spektrofotometer, manakah yang berfungsi sebagai 'detektor'?", options: ["Sumber cahaya (lampu)", "Monokromator", "Kuvet", "Photodiode"], answer: "Photodiode" },
+                { question: "18. Pola 'puncak ganda' (split peak) pada hasil kromatografi seringkali menandakan...", options: ["Kolom yang kelebihan beban (overload)", "Suhu yang terlalu tinggi", "Aliran gas pembawa yang terlalu cepat", "Sampel yang sangat murni"], answer: "Kolom yang kelebihan beban (overload)" },
+                { question: "19. Saat melakukan abstraksi untuk mencari penyebab blanko kontaminasi, informasi mana yang paling tidak relevan?", options: ["Kualitas air deionisasi", "Kebersihan glassware", "Kemurnian reagen", "Jadwal piket kebersihan lab"], answer: "Jadwal piket kebersihan lab" },
+                { question: "20. Algoritma pertama dalam SOP (Standard Operating Procedure) sebelum menggunakan alat analisis yang kompleks adalah...", options: ["Memasukkan sampel", "Memeriksa logbook dan melakukan kalibrasi/verifikasi", "Mematikan alat", "Mencatat hasil"], answer: "Memeriksa logbook dan melakukan kalibrasi/verifikasi" }
+            ]
+        };
+
+        // Quiz state variables
+        let currentQuizData = [];
+        let userAnswers = {};
+        let currentQuestionIndex = 0;
+        let namaSiswa = '', kelasSiswa = '', noSiswa = '';
+        let timerInterval;
+        let reviewTimerInterval;
+        let quizSessionKey = 'quizSession_v2'; // Changed key to avoid conflict with old version
+        let isReviewMode = false;
+
+        // DOM elements
+        const dataEntryModal = document.getElementById('data-entry-modal');
+        const dataForm = document.getElementById('data-form');
+        const quizContainer = document.getElementById('quiz-container');
+        const quizContent = document.getElementById('quiz-content');
+        const questionNav = document.getElementById('question-nav');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const finishBtn = document.getElementById('finish-btn');
+        const resultModal = document.getElementById('result-modal');
+        const timerEl = document.getElementById('timer');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const viewReviewBtn = document.getElementById('view-review-btn');
+        const navControls = document.getElementById('nav-controls');
+
+        // Initialize quiz on page load
+        window.onload = () => {
+            const savedSession = window.localStorage ? localStorage.getItem(quizSessionKey) : null;
+            if (savedSession) {
+                const session = JSON.parse(savedSession);
+                if (session.isFinished) {
+                    const reviewDuration = 60 * 1000; // 1 minute in milliseconds
+                    const timeElapsed = Date.now() - (session.reviewStartTime || 0);
+
+                    if (timeElapsed >= reviewDuration) {
+                        resetQuiz();
+                    } else {
+                        isReviewMode = true;
+                        namaSiswa = session.nama;
+                        kelasSiswa = session.kelas;
+                        noSiswa = session.no;
+                        userAnswers = session.answers || {};
+                        currentQuizData = quizData[session.jurusan];
+
+                        dataEntryModal.classList.add('hidden');
+                        quizContainer.classList.remove('hidden');
+                        displayStudentInfo();
+                        generateQuestionNavigation();
+
+                        const remainingTime = (reviewDuration - timeElapsed) / 1000;
+                        initReviewMode(remainingTime);
+                    }
+                } else {
+                    // Resume ongoing quiz
+                    namaSiswa = session.nama;
+                    kelasSiswa = session.kelas;
+                    noSiswa = session.no;
+                    userAnswers = session.answers || {};
+                    currentQuestionIndex = session.currentQuestion || 0;
+                    currentQuizData = quizData[session.jurusan];
+
+                    dataEntryModal.classList.add('hidden');
+                    quizContainer.classList.remove('hidden');
+                    displayStudentInfo();
+                    generateQuestionNavigation();
+                    loadQuestion();
+                    startTimer(session.timeLeft);
+                }
+            }
+        };
+
+        // Timer function
+        function startTimer(durationInSeconds) {
+            let timer = durationInSeconds;
+            timerInterval = setInterval(() => {
+                let minutes = parseInt(timer / 60, 10);
+                let seconds = parseInt(timer % 60, 10);
+
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+
+                timerEl.textContent = minutes + ":" + seconds;
+
+                if (window.localStorage) {
+                    let session = JSON.parse(localStorage.getItem(quizSessionKey) || '{}');
+                    if (session && !session.isFinished) {
+                        session.timeLeft = timer;
+                        session.currentQuestion = currentQuestionIndex;
+                        localStorage.setItem(quizSessionKey, JSON.stringify(session));
+                    }
+                }
+
+                if (--timer < 0) {
+                    clearInterval(timerInterval);
+                    alert("Waktu habis! Jawaban Anda akan dikirim secara otomatis.");
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        // Data form submission
+        dataForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            namaSiswa = document.getElementById('namaSiswa').value;
+            kelasSiswa = document.getElementById('kelasSiswa').value;
+            noSiswa = document.getElementById('noSiswa').value;
+
+            let selectedJurusan = '';
+            if (kelasSiswa.startsWith('TKR')) selectedJurusan = 'tkr';
+            else if (kelasSiswa.startsWith('TBKR')) selectedJurusan = 'tbkr';
+            else if (kelasSiswa.startsWith('TKI')) selectedJurusan = 'tki';
+            else if (kelasSiswa.startsWith('KA')) selectedJurusan = 'ka';
+
+            if (selectedJurusan) {
+                const quizDuration = 20 * 60; // 20 minutes
+
+                if (window.localStorage) {
+                    const session = {
+                        nama: namaSiswa,
+                        kelas: kelasSiswa,
+                        no: noSiswa,
+                        jurusan: selectedJurusan,
+                        answers: {},
+                        timeLeft: quizDuration,
+                        currentQuestion: 0,
+                        isFinished: false
+                    };
+                    localStorage.setItem(quizSessionKey, JSON.stringify(session));
+                }
+
+                dataEntryModal.classList.add('hidden');
+                quizContainer.classList.remove('hidden');
+                currentQuizData = quizData[selectedJurusan];
+                currentQuestionIndex = 0;
+                userAnswers = {};
+
+                displayStudentInfo();
+                generateQuestionNavigation();
+                loadQuestion();
+                startTimer(quizDuration);
+            } else {
+                alert("Silakan pilih kelas Anda.");
+            }
+        });
+
+        function displayStudentInfo() {
+            document.getElementById('student-name').textContent = namaSiswa;
+            document.getElementById('student-class').textContent = kelasSiswa;
+            document.getElementById('student-number').textContent = noSiswa;
+        }
+
+        function generateQuestionNavigation() {
+            questionNav.innerHTML = '';
+            for (let i = 0; i < currentQuizData.length; i++) {
+                const navItem = document.createElement('button');
+                navItem.className = 'nav-number w-10 h-10 rounded-lg border-2 border-gray-300 text-sm font-medium cursor-pointer hover:bg-gray-50';
+                navItem.textContent = i + 1;
+                navItem.onclick = () => navigateToQuestion(i);
+                questionNav.appendChild(navItem);
+            }
+            updateQuestionNavigation();
+        }
+
+        function updateQuestionNavigation() {
+            const navItems = questionNav.querySelectorAll('.nav-number');
+            navItems.forEach((item, index) => {
+                item.className = 'nav-number w-10 h-10 rounded-lg border-2 text-sm font-medium cursor-pointer hover:bg-gray-50 transition-all';
+
+                if (index === currentQuestionIndex) {
+                    item.classList.add('current');
+                } else if (userAnswers[index]) {
+                    item.classList.add('answered');
+                } else {
+                    item.classList.add('border-gray-300');
+                }
+            });
+
+            const answeredCount = Object.keys(userAnswers).length;
+            const totalQuestions = currentQuizData.length;
+            const progressPercentage = (answeredCount / totalQuestions) * 100;
+            progressBar.style.width = progressPercentage + '%';
+            progressText.textContent = `${answeredCount}/${totalQuestions}`;
+        }
+
+        function navigateToQuestion(index) {
+            currentQuestionIndex = index;
+            loadQuestion();
+            if (!isReviewMode) {
+                updateNavigationButtons();
+            }
+            updateQuestionNavigation();
+        }
+
+        function loadQuestion() {
+            if (isReviewMode) {
+                loadQuestionForReview();
+            } else {
+                loadQuestionForWork();
+            }
+        }
+
+        function loadQuestionForWork() {
+            const question = currentQuizData[currentQuestionIndex];
+            quizContent.innerHTML = `
+                <div class="question-slide active fade-in">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+                        <div class="mb-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm text-blue-600 font-medium">Soal ${currentQuestionIndex + 1} dari ${currentQuizData.length}</span>
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-800 leading-relaxed">${question.question}</h3>
+                        </div>
+                        <div class="space-y-3">
+                            ${question.options.map((option) => `
+                                <label class="option-label block cursor-pointer">
+                                    <div class="option flex items-start p-4 border-2 border-gray-200 rounded-lg hover:border-blue-300 transition-all ${userAnswers[currentQuestionIndex] === option ? 'selected' : ''}">
+                                        <input type="radio" name="question_${currentQuestionIndex}" value="${option}" class="sr-only" ${userAnswers[currentQuestionIndex] === option ? 'checked' : ''}>
+                                        <div class="flex-shrink-0 w-5 h-5 rounded-full border-2 border-current mr-4 mt-0.5 flex items-center justify-center">
+                                            <div class="w-2 h-2 rounded-full bg-current opacity-0 transition-opacity ${userAnswers[currentQuestionIndex] === option ? 'opacity-100' : ''}"></div>
+                                        </div>
+                                        <span>${option}</span>
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.querySelectorAll(`input[name="question_${currentQuestionIndex}"]`).forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    selectAnswer(currentQuestionIndex, e.target.value);
+                });
+            });
+            updateNavigationButtons();
+        }
+
+        function loadQuestionForReview() {
+            const question = currentQuizData[currentQuestionIndex];
+            const userAnswer = userAnswers[currentQuestionIndex];
+            const correctAnswer = question.answer;
+
+            quizContent.innerHTML = `
+                <div class="question-slide active fade-in">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+                        <div class="mb-6">
+                             <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm text-blue-600 font-medium">Soal ${currentQuestionIndex + 1} dari ${currentQuizData.length}</span>
+                                ${userAnswer === correctAnswer
+                    ? '<span class="text-xs font-bold text-green-600 bg-green-100 px-2 py-1 rounded-full">BENAR</span>'
+                    : '<span class="text-xs font-bold text-red-600 bg-red-100 px-2 py-1 rounded-full">SALAH</span>'
+                }
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-800 leading-relaxed">${question.question}</h3>
+                        </div>
+                        <div class="space-y-3">
+                            ${question.options.map(option => {
+                    let classes = 'option flex items-start p-4 border-2 border-gray-200 rounded-lg transition-all';
+                    if (option === correctAnswer) {
+                        classes += ' correct';
+                    } else if (option === userAnswer) {
+                        classes += ' incorrect';
+                    }
+                    return `
+                                    <div class="${classes}">
+                                        <input type="radio" name="question_${currentQuestionIndex}" value="${option}" class="sr-only" disabled ${userAnswer === option ? 'checked' : ''}>
+                                        <div class="flex-shrink-0 w-5 h-5 rounded-full border-2 border-current mr-4 mt-0.5 flex items-center justify-center">
+                                            <div class="w-2 h-2 rounded-full bg-current ${userAnswer === option ? 'opacity-100' : 'opacity-0'}"></div>
+                                        </div>
+                                        <span>${option}</span>
+                                    </div>
+                                `;
+                }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectAnswer(questionIndex, answer) {
+            userAnswers[questionIndex] = answer;
+            if (window.localStorage) {
+                let session = JSON.parse(localStorage.getItem(quizSessionKey) || '{}');
+                if (session) {
+                    session.answers = userAnswers;
+                    localStorage.setItem(quizSessionKey, JSON.stringify(session));
+                }
+            }
+            const options = document.querySelectorAll('.option');
+            options.forEach(option => option.classList.remove('selected'));
+            const selectedOption = document.querySelector(`input[value="${CSS.escape(answer)}"]`).closest('.option');
+            selectedOption.classList.add('selected');
+            updateQuestionNavigation();
+        }
+
+        function updateNavigationButtons() {
+            prevBtn.disabled = currentQuestionIndex === 0;
+            if (currentQuestionIndex === currentQuizData.length - 1) {
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                finishBtn.classList.add('hidden');
+            }
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                navigateToQuestion(currentQuestionIndex);
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < currentQuizData.length - 1) {
+                currentQuestionIndex++;
+                navigateToQuestion(currentQuestionIndex);
+            }
+        });
+
+        finishBtn.addEventListener('click', () => {
+            const unansweredCount = currentQuizData.length - Object.keys(userAnswers).length;
+            if (unansweredCount > 0) {
+                if (!confirm(`Anda masih memiliki ${unansweredCount} soal yang belum dijawab. Apakah Anda yakin ingin menyelesaikan kuis?`)) {
+                    return;
+                }
+            }
+            submitQuiz();
+        });
+
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            finishBtn.disabled = true;
+            finishBtn.innerHTML = '<svg class="animate-spin w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Mengirim...';
+
+            let score = 0;
+            let jawabanSiswa = "";
+            currentQuizData.forEach((data, index) => {
+                const jawaban = userAnswers[index] || "Tidak dijawab";
+                jawabanSiswa += `No.${index + 1}: ${jawaban}\n`;
+                if (jawaban === data.answer) {
+                    score++;
+                }
+            });
+
+            const totalQuestions = currentQuizData.length;
+            const percentage = Math.round((score / totalQuestions) * 100);
+
+            const googleFormURL = "https://docs.google.com/forms/d/e/1FAIpQLScy-u2X8e4O2c8q0o8f8V9j8H8g6s5f4e3d2c1b0a9g7h6f5w/formResponse";
+            const entryNama = "entry.1900586867";
+            const entryKelas = "entry.927317892";
+            const entryNo = "entry.783909069";
+            const entrySkor = "entry.138228901";
+            const entryJawaban = "entry.585528496";
+            const finalURL = `${googleFormURL}?${entryNama}=${encodeURIComponent(namaSiswa)}&${entryKelas}=${encodeURIComponent(kelasSiswa)}&${entryNo}=${encodeURIComponent(noSiswa)}&${entrySkor}=${percentage}&${entryJawaban}=${encodeURIComponent(jawabanSiswa)}`;
+
+            fetch(finalURL, { method: 'POST', mode: 'no-cors' })
+                .then(() => {
+                    if (window.localStorage) {
+                        let session = JSON.parse(localStorage.getItem(quizSessionKey) || '{}');
+                        session.isFinished = true;
+                        localStorage.setItem(quizSessionKey, JSON.stringify(session));
+                    }
+                    showResults(score, totalQuestions, percentage);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert("Gagal menyimpan skor. Pastikan koneksi internet Anda stabil atau hubungi guru.");
+                    finishBtn.disabled = false;
+                    finishBtn.innerHTML = '<svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>Selesai & Kirim';
+                });
+        }
+
+        function showResults(score, totalQuestions, percentage) {
+            const scoreEl = document.getElementById('score');
+            const feedbackEl = document.getElementById('feedback');
+            const resultIcon = document.getElementById('result-icon');
+            scoreEl.textContent = `${percentage}`;
+
+            if (percentage >= 75) {
+                scoreEl.className = 'text-5xl font-bold mb-2 text-green-600';
+                feedbackEl.textContent = `Luar biasa, ${namaSiswa}! Pemahaman Anda sangat baik. (${score} dari ${totalQuestions} benar)`;
+                resultIcon.className = 'w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center bg-green-100';
+                resultIcon.innerHTML = '<svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            } else if (percentage >= 50) {
+                scoreEl.className = 'text-5xl font-bold mb-2 text-yellow-600';
+                feedbackEl.textContent = `Cukup baik, ${namaSiswa}! Terus berlatih. (${score} dari ${totalQuestions} benar)`;
+                resultIcon.className = 'w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center bg-yellow-100';
+                resultIcon.innerHTML = '<svg class="w-10 h-10 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16c-.77.833.192 2.5 1.732 2.5z"></path></svg>';
+            } else {
+                scoreEl.className = 'text-5xl font-bold mb-2 text-red-600';
+                feedbackEl.textContent = `Perlu belajar lagi, ${namaSiswa}. Coba perhatikan kunci jawaban. (${score} dari ${totalQuestions} benar)`;
+                resultIcon.className = 'w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center bg-red-100';
+                resultIcon.innerHTML = '<svg class="w-10 h-10 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>';
+            }
+            resultModal.classList.remove('hidden');
+        }
+
+        viewReviewBtn.addEventListener('click', () => {
+            resultModal.classList.add('hidden');
+            if (window.localStorage) {
+                let session = JSON.parse(localStorage.getItem(quizSessionKey) || '{}');
+                session.reviewStartTime = Date.now();
+                localStorage.setItem(quizSessionKey, JSON.stringify(session));
+            }
+            initReviewMode(60);
+        });
+
+        function initReviewMode(remainingTime) {
+            isReviewMode = true;
+            navControls.classList.add('hidden');
+            const timerContainer = document.getElementById('timer-container');
+            timerContainer.innerHTML = `
+                <div class="text-center">
+                    <span class="text-sm font-bold text-blue-600 block">Waktu Review Habis Dalam</span>
+                    <span id="review-timer" class="text-xl font-bold text-red-600"></span>
+                </div>
+            `;
+            updateNavForReview();
+            navigateToQuestion(0);
+            startReviewTimer(remainingTime);
+        }
+
+        function startReviewTimer(durationInSeconds) {
+            clearInterval(reviewTimerInterval);
+            let timer = Math.floor(durationInSeconds);
+
+            const updateTimerDisplay = () => {
+                const reviewTimerEl = document.getElementById('review-timer');
+                if (!reviewTimerEl) return;
+
+                let minutes = parseInt(timer / 60, 10);
+                let seconds = parseInt(timer % 60, 10);
+
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+
+                reviewTimerEl.textContent = minutes + ":" + seconds;
+            };
+
+            updateTimerDisplay();
+
+            reviewTimerInterval = setInterval(() => {
+                timer--;
+                updateTimerDisplay();
+                if (timer < 0) {
+                    clearInterval(reviewTimerInterval);
+                    resetQuiz();
+                }
+            }, 1000);
+        }
+
+        function resetQuiz() {
+            if (window.localStorage) {
+                localStorage.removeItem(quizSessionKey);
+            }
+            location.reload();
+        }
+
+        function updateNavForReview() {
+            const navItems = questionNav.querySelectorAll('.nav-number');
+            navItems.forEach((item, index) => {
+                const question = currentQuizData[index];
+                const userAnswer = userAnswers[index];
+                item.classList.remove('answered', 'current');
+                if (userAnswer === question.answer) {
+                    item.classList.add('bg-green-500', 'text-white', 'border-green-500');
+                } else {
+                    item.classList.add('bg-red-500', 'text-white', 'border-red-500');
+                }
+            });
+        }
+    </script>
+
+</body>
+
+</html>
